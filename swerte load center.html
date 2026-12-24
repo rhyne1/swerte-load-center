@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWERTE LOAD CENTER</title>
+<style>
+:root{--navy:#10364b;--teal:#16a58b;--bg:#f2f6f8;--ink:#183342;--muted:#657985;--line:#dce6eb}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:white;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:25px;letter-spacing:1px}header p{margin:6px 0 0;color:#bfe9df;font-size:12px}
+main{max-width:850px;margin:20px auto;padding:0 12px 35px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:17px;margin:12px 0;box-shadow:0 3px 12px #15394a0a}
+h2{font-size:19px;margin:0 0 13px}h3{font-size:15px;margin:16px 0 8px}
+label{display:block;font-size:13px;font-weight:bold;margin:10px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #cbd9df;border-radius:9px;font-size:15px;background:white;color:var(--ink)}
+button{border:0;border-radius:9px;padding:12px 15px;background:var(--teal);color:white;font-weight:bold;font-size:14px;cursor:pointer;margin:5px 4px 5px 0}
+button.secondary{background:#e7eff2;color:var(--navy)}button.danger{background:#b94343}button:disabled{opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.notice{background:#fff7df;border:1px solid #f0dda2;padding:11px;border-radius:9px;font-size:12px;line-height:1.5}
+.hidden{display:none!important}.pill{display:inline-block;padding:4px 9px;border-radius:30px;background:#e5f5f0;color:#08745e;font-size:11px;font-weight:bold}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}nav button{background:#e5edf1;color:var(--navy);margin:0}nav button.active{background:var(--navy);color:white}
+.item{border:1px solid var(--line);padding:11px;border-radius:9px;margin:8px 0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.item strong{font-size:14px}.right{float:right}.muted{color:var(--muted)}.stat{background:#f1f7f8;border-radius:10px;padding:12px;flex:1;min-width:130px}.stat b{display:block;font-size:20px;margin-top:5px}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SWERTE LOAD CENTER</h1>
+  <p>ONLINE LOADING BUSINESS • DEMO VERSION</p>
+</header>
+<main>
+  <div class="notice"><b>DEMO LAMANG:</b> Ang load orders, cash-in, cash-out, balance at commission dito ay pang-test lamang. Walang totoong load na ipinapadala at walang totoong pera na inililipat. Ang datos ay nasa browser/device na ito lamang.</div>
+
+  <section id="auth">
+    <div class="card">
+      <h2>Login</h2>
+      <label>Username</label><input id="loginUser" autocomplete="username" placeholder="Ilagay ang username">
+      <label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Ilagay ang password">
+      <button onclick="login()">LOGIN</button>
+      <button class="secondary" onclick="showRegister()">REGISTER</button>
+      <p class="small">Kung may account na, mag-login. Kung wala pa, mag-register at hintayin ang approval.</p>
+    </div>
+    <div class="card hidden" id="registerBox">
+      <h2>New Account Registration</h2>
+      <label>Buong pangalan</label><input id="regName" placeholder="Buong pangalan">
+      <label>Username</label><input id="regUser" placeholder="Gumawa ng username">
+      <label>Password</label><input id="regPass" type="password" placeholder="Gumawa ng password">
+      <label>Account type</label><select id="regRole"><option value="Seller">Seller</option><option value="Loader">Loader</option></select>
+      <label>Referral code</label><input id="regRef" placeholder="ADMIN01 o referral code ng Seller">
+      <p class="small">Ang Loader ay walang sariling referral link. Ang Admin o Seller na referral code ang magtatakda kung sino ang mag-aapprove.</p>
+      <button onclick="register()">SUBMIT REGISTRATION</button>
+      <button class="secondary" onclick="hideRegister()">CANCEL</button>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="card">
+      <div><span class="pill" id="roleBadge">ACCOUNT</span><span class="right small" id="userBalance">Demo balance: ₱0.00</span></div>
+      <h2 id="welcome" style="margin-top:10px">Dashboard</h2>
+      <div class="small" id="accountInfo"></div>
+      <button class="secondary" onclick="logout()">LOGOUT</button>
+    </div>
+    <nav id="tabs"></nav>
+    <div id="panel"></div>
+  </section>
+  <footer>SWERTE LOAD CENTER • Local demo only • Huwag gumamit ng totoong personal o banking password.</footer>
+</main>
+<script>
+const KEY='swerteLoadCenterDemo_v1';
+let db, current=null, activeTab='home';
+function fresh(){
+ return {users:[{id:'u_admin',name:'Administrator',username:'admin',password:'admin123',role:'Admin',refCode:'ADMIN01',approved:true,approvedBy:'System',parentId:null,balance:0,commission:0}],
+ orders:[],cashRequests:[],rates:{Seller:2,Loader:1},seq:1};
+}
+function loadDB(){try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){db=fresh()} if(!db.users||!db.users.length)db=fresh();saveDB()}
+function saveDB(){localStorage.setItem(KEY,JSON.stringify(db))}
+function money(n){return '₱'+Number(n||0).toFixed(2)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function byId(id){return db.users.find(u=>u.id===id)}
+function codeFor(role,id){return (role==='Admin'?'ADMIN':role.toUpperCase())+String(id).replace(/\D/g,'').padStart(3,'0')}
+function login(){
+ const u=db.users.find(x=>x.username.toLowerCase()===document.getElementById('loginUser').value.trim().toLowerCase());
+ if(!u||u.password!==document.getElementById('loginPass').value){alert('Mali ang username o password.');return}
+ if(!u.approved){alert('Pending pa ang account. Hintayin ang approval.');return}
+ current=u;activeTab='home';renderApp()
+}
+function logout(){current=null;document.getElementById('app').classList.add('hidden');document.getElementById('auth').classList.remove('hidden');document.getElementById('loginPass').value=''}
+function showRegister(){document.getElementById('registerBox').classList.remove('hidden')}
+function hideRegister(){document.getElementById('registerBox').classList.add('hidden')}
+function register(){
+ const name=document.getElementById('regName').value.trim(), username=document.getElementById('regUser').value.trim(), pass=document.getElementById('regPass').value, role=document.getElementById('regRole').value, ref=document.getElementById('regRef').value.trim().toUpperCase();
+ if(!name||!username||!pass||!ref){alert('Punan po ang lahat ng kailangang field.');return}
+ if(username.length<3||pass.length<4){alert('Username: 3 character pataas. Password: 4 character pataas para sa demo.');return}
+ if(db.users.some(u=>u.username.toLowerCase()===username.toLowerCase())){alert('May gumagamit na ng username na iyan.');return}
+ const parent=db.users.find(u=>u.refCode===ref&&u.approved&&(u.role==='Admin'||u.role==='Seller'));
+ if(!parent){alert('Hindi valid ang referral code. Gumamit ng Admin o Seller referral code.');return}
+ const id='u'+(++db.seq), user={id,name,username,password:pass,role,refCode:role==='Loader'?null:codeFor(role,id),approved:false,approvedBy:null,parentId:parent.id,balance:0,commission:0};
+ db.users.push(user);saveDB();alert('Naipasa ang registration. Pending approval ito kay '+parent.name+'.');hideRegister();
+ ['regName','regUser','regPass','regRef'].forEach(x=>document.getElementById(x).value='')
+}
+function renderApp(){
+ document.getElementById('auth').classList.add('hidden');document.getElementById('app').classList.remove('hidden');
+ document.getElementById('roleBadge').textContent=current.role.toUpperCase();
+ document.getElementById('welcome').textContent='Welcome, '+current.name;
+ document.getElementById('accountInfo').textContent='Username: '+current.username+' • Account ID: '+current.id;
+ document.getElementById('userBalance').textContent='Demo balance: '+money(current.balance);
+ const all=[['home','Dashboard'],['load','Process Load'],['cash','Cash In / Out'],['history','My Records']];
+ if(current.role==='Admin')all.push(['users','Accounts & Approvals'],['settings','Commission Settings'],['all','All Transactions']);
+ if(current.role==='Seller')all.push(['approvals','My Referrals']);
+ document.getElementById('tabs').innerHTML=all.map(([k,v])=>`<button class="${activeTab===k?'active':''}" onclick="go('${k}')">${v}</button>`).join('');
+ renderPanel()
+}
+function go(t){activeTab=t;renderApp()}
+function referralBox(){
+ if(!current.refCode)return '<p class="small">Walang referral link ang Loader account.</p>';
+ const url=location.href.split('?')[0]+'?ref='+encodeURIComponent(current.refCode);
+ return `<div class="item"><b>My referral code:</b> ${esc(current.refCode)}<br><b>Referral link:</b><br>${esc(url)}<br><button onclick="copyText('${esc(url)}')">COPY LINK</button></div>`;
+}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>alert('Nakopya ang referral link.')).catch(()=>prompt('Kopyahin ang link:',t));else prompt('Kopyahin ang link:',t)}
+function renderPanel(){
+ const p=document.getElementById('panel');
+ if(activeTab==='home'){
+  p.innerHTML=`<div class="card"><h2>Dashboard</h2><div class="row"><div class="stat">Account type<b>${esc(current.role)}</b></div><div class="stat">Demo commission<b>${money(current.commission)}</b></div></div><h3>Referral</h3>${referralBox()}<p class="small">Ang balance at commission ay demo records lamang.</p></div>`;
+ }else if(activeTab==='load'){
+  p.innerHTML=`<div class="card"><h2>Process Loading (Demo)</h2><label>Network</label><select id="network"><option>Globe</option><option>TM</option><option>Smart</option><option>TNT</option><option>DITO</option></select><label>Mobile number</label><input id="mobile" inputmode="numeric" maxlength="11" placeholder="09XXXXXXXXX"><label>Load amount (₱)</label><select id="amount"><option value="10">₱10</option><option value="20">₱20</option><option value="50">₱50</option><option value="100">₱100</option><option value="30">₱30</option></select><button onclick="processLoad()">SUBMIT DEMO LOAD</button><p class="notice">Test record lang ito. Walang load na ipapadala sa cellphone number.</p></div>`;
+ }else if(activeTab==='cash'){
+  p.innerHTML=`<div class="card"><h2>Demo Cash In / Cash Out</h2><p class="small">Request record lamang. Hindi ito konektado sa GCash, Maya o bangko.</p><label>Request type</label><select id="cashType"><option>Cash In</option><option>Cash Out</option></select><label>Amount (₱)</label><input id="cashAmount" type="number" min="1" step="0.01" placeholder="Hal. 100"><label>Reference / note (optional)</label><input id="cashNote" placeholder="Demo note lamang"><button onclick="cashRequest()">SUBMIT REQUEST</button></div>`;
+ }else if(activeTab==='history'){
+  const rows=db.orders.filter(o=>o.userId===current.id).map(o=>`<div class="item"><b>${esc(o.network)} • ${money(o.amount)}</b><br>${esc(o.mobile)} • ${esc(o.date)}<br>Commission: ${money(o.commission)} • <span class="pill">DEMO ONLY</span></div>`).join('');
+  const cash=db.cashRequests.filter(x=>x.userId===current.id).map(x=>`<div class="item"><b>${esc(x.type)}: ${money(x.amount)}</b><br>${esc(x.date)} • Status: ${esc(x.status)}</div>`).join('');
+  p.innerHTML=`<div class="card"><h2>My Loading Records</h2>${rows||'<p class="small">Wala pang loading record.</p>'}<hr><h2>My Cash Requests</h2>${cash||'<p class="small">Wala pang cash request.</p>'}</div>`;
+ }else if(activeTab==='users'&&current.role==='Admin'){
+  const pending=db.users.filter(u=>!u.approved);
+  const approved=db.users.filter(u=>u.approved);
+  p.innerHTML=`<div class="card"><h2>Pending Registrations</h2>${pending.map(u=>{let par=byId(u.parentId);return `<div class="item"><b>${esc(u.name)} (${esc(u.role)})</b><br>Username: ${esc(u.username)}<br>Referred by: ${esc(par?.name||'Unknown')}<br><button onclick="approveUser('${u.id}')">APPROVE</button><button class="danger" onclick="rejectUser('${u.id}')">REJECT</button></div>`}).join('')||'<p class="small">Walang pending registration.</p>'}<hr><h2>Approved Accounts</h2>${approved.map(u=>`<div class="item"><b>${esc(u.name)} — ${esc(u.role)}</b><br>Username: ${esc(u.username)} • ${u.refCode?'Referral: '+esc(u.refCode):'No referral'}</div>`).join('')}</div>`;
+ }else if(activeTab==='approvals'&&current.role==='Seller'){
+  const pending=db.users.filter(u=>!u.approved&&u.parentId===current.id);
+  p.innerHTML=`<div class="card"><h2>My Referral Approvals</h2>${pending.map(u=>`<div class="item"><b>${esc(u.name)} (${esc(u.role)})</b><br>Username: ${esc(u.username)}<br><button onclick="approveUser('${u.id}')">APPROVE</button><button class="danger" onclick="rejectUser('${u.id}')">REJECT</button></div>`).join('')||'<p class="small">Walang pending referral registration.</p>'}</div>`;
+ }else if(activeTab==='settings'&&current.role==='Admin'){
+  p.innerHTML=`<div class="card"><h2>Commission Settings</h2><p class="small">Commission rate na ilalagay sa bawat successful demo load. Porsiyento ito ng load amount.</p><label>Seller commission (%)</label><input id="sellerRate" type="number" min="0" max="100" step=".1" value="${db.rates.Seller}"><label>Loader commission (%)</label><input id="loaderRate" type="number" min="0" max="100" step=".1" value="${db.rates.Loader}"><button onclick="saveRates()">SAVE COMMISSION RATES</button></div>`;
+ }else if(activeTab==='all'&&current.role==='Admin'){
+  p.innerHTML=`<div class="card"><h2>All Demo Loading Transactions</h2>${db.orders.map(o=>{let u=byId(o.userId);return `<div class="item"><b>${esc(o.network)} ${money(o.amount)}</b><br>${esc(o.mobile)} • Account: ${esc(u?.username||'unknown')} (${esc(u?.role||'')})<br>Commission: ${money(o.commission)} • ${esc(o.date)}</div>`}).join('')||'<p class="small">Wala pang transactions.</p>'}</div>`;
+ }else{p.innerHTML='<div class="card">Hindi available ang page na ito.</div>'}
+}
+function processLoad(){
+ const network=document.getElementById('network').value,mobile=document.getElementById('mobile').value.trim(),amount=Number(document.getElementById('amount').value);
+ if(!/^09\d{9}$/.test(mobile)){alert('Ilagay ang valid na 11-digit mobile number na nagsisimula sa 09.');return}
+ if(!amount||amount<1){alert('Pumili ng valid na amount.');return}
+ const rate=current.role==='Admin'?0:Number(db.rates[current.role]||0),commission=amount*rate/100;
+ db.orders.unshift({id:'o'+(++db.seq),userId:current.id,network,mobile,amount,commission,date:new Date().toLocaleString()});
+ current.commission=Number(current.commission||0)+commission;saveDB();alert('Naitala ang DEMO load transaction. Walang totoong load na ipinadala. Commission demo: '+money(commission));renderApp()
+}
+function cashRequest(){
+ const type=document.getElementById('cashType').value,amount=Number(document.getElementById('cashAmount').value),note=document.getElementById('cashNote').value.trim();
+ if(!amount||amount<=0){alert('Maglagay ng valid na amount.');return}
+ db.cashRequests.unshift({id:'c'+(++db.seq),userId:current.id,type,amount,note,status:'Pending (Demo)',date:new Date().toLocaleString()});saveDB();alert('Na-save ang demo request. Walang totoong pera na nailipat.');renderApp()
+}
+function approveUser(id){
+ if(!(current.role==='Admin'||current.role==='Seller'))return;
+ const u=byId(id);if(!u||u.approved||u.parentId!==current.id&&current.role!=='Admin'){alert('Hindi mo ito referral approval.');return}
+ u.approved=true;u.approvedBy=current.username;saveDB();renderApp()
+}
+function rejectUser(id){
+ const u=byId(id);if(!u||u.approved||u.parentId!==current.id&&current.role!=='Admin'){alert('Hindi mo ito puwedeng i-reject.');return}
+ db.users=db.users.filter(x=>x.id!==id);saveDB();renderApp()
+}
+function saveRates(){
+ const s=Number(document.getElementById('sellerRate').value),l=Number(document.getElementById('loaderRate').value);
+ if(!Number.isFinite(s)||!Number.isFinite(l)||s<0||l<0||s>100||l>100){alert('Rate ay dapat 0 hanggang 100.');return}
+ db.rates={Seller:s,Loader:l};saveDB();alert('Na-save ang demo commission rates.');renderApp()
+}
+loadDB();
+const params=new URLSearchParams(location.search),ref=params.get('ref');
+if(ref){document.getElementById('registerBox').classList.remove('hidden');document.getElementById('regRef').value=ref.toUpperCase()}
+</script>
+</body>
+</html>
