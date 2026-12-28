@@ -66,40 +66,29 @@ function showRegister(){document.getElementById('registerBox').classList.remove(
 function hideRegister(){document.getElementById('registerBox').classList.add('hidden')}
 function getReferralURL(code,role){return location.href.split('?')[0]+'?ref='+encodeURIComponent(code)+'&join='+encodeURIComponent(role)}
 function referralBox(){if(current.role==='Loader')return '<p class="small">Walang referral link ang Loader account.</p>';if(current.role==='Admin'){let seller=getReferralURL(current.refCode,'Seller'),loader=getReferralURL(current.refCode,'Loader');return `<div class="item"><b>Admin → Seller Referral Link</b><div class="linktext">${esc(seller)}</div><button onclick="copyText(${JSON.stringify(seller)})">COPY SELLER LINK</button><hr><b>Admin → Loader Referral Link</b><div class="linktext">${esc(loader)}</div><button onclick="copyText(${JSON.stringify(loader)})">COPY LOADER LINK</button><p class="small">Ang Seller link ay para sa Seller registration. Ang Loader link ay para sa Loader registration.</p></div>`}let url=getReferralURL(current.refCode,'Loader');return `<div class="item"><b>My Loader Referral Link</b><div class="linktext">${esc(url)}</div><button onclick="copyText(${JSON.stringify(url)})">COPY LOADER LINK</button><p class="small">Ang mga Loader na magrerehistro gamit ang link na ito ay mapupunta sa iyong referral list at ikaw ang mag-aapprove.</p></div>`}
-
 function copyText(t){
-  if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(t)
-      .then(()=>alert('Referral Link Copied Successfully!'))
-      .catch(()=>manualCopy(t));
-  }else{
-    manualCopy(t);
-  }
-}
-
-function manualCopy(t){
-  const field=document.createElement('textarea');
-  field.value=t;
-  field.style.position='fixed';
-  field.style.opacity='1';
-  document.body.appendChild(field);
-  field.focus();
-  field.select();
+  const area=document.createElement('textarea');
+  area.value=t;
+  area.style.position='fixed';
+  area.style.left='-9999px';
+  document.body.appendChild(area);
+  area.focus();
+  area.select();
+  area.setSelectionRange(0,area.value.length);
 
   try{
     const ok=document.execCommand('copy');
     if(ok){
-      alert('Referral Link Copied Successfully!');
+      alert('Nakopya na ang referral link!');
     }else{
-      prompt('Pindutin at kopyahin ang referral link:',t);
+      prompt('Piliin at kopyahin ang referral link:',t);
     }
   }catch(e){
-    prompt('Pindutin at kopyahin ang referral link:',t);
+    prompt('Piliin at kopyahin ang referral link:',t);
   }
 
-  document.body.removeChild(field);
+  document.body.removeChild(area);
 }
-
 function register(){const name=document.getElementById('regName').value.trim(),username=document.getElementById('regUser').value.trim(),pass=document.getElementById('regPass').value,role=document.getElementById('regRole').value,ref=document.getElementById('regRef').value.trim().toUpperCase();if(!name||!username||!pass||!ref){alert('Punan po ang lahat ng kailangang field.');return}if(username.length<3||pass.length<4){alert('Username: 3 character pataas. Password: 4 character pataas para sa demo.');return}if(db.users.some(u=>u.username.toLowerCase()===username.toLowerCase())){alert('May gumagamit na ng username na iyan.');return}const parent=db.users.find(u=>u.refCode===ref&&u.approved&&(u.role==='Admin'||u.role==='Seller'));if(!parent){alert('Hindi valid ang referral code.');return}if(parent.role==='Seller'&&role!=='Loader'){alert('Seller referral link ay para sa Loader lamang.');return}if(parent.role==='Admin'&&role!=='Seller'&&role!=='Loader'){alert('Hindi valid ang account type.');return}const id='u'+(++db.seq),user={id,name,username,password:pass,role,refCode:role==='Loader'?null:codeFor(role,id),approved:false,approvedBy:null,parentId:parent.id,loadWallet:0,commissionWallet:0};db.users.push(user);saveDB();alert('Naipasa ang registration. Pending approval ito kay '+parent.name+'.');hideRegister();['regName','regUser','regPass','regRef'].forEach(x=>document.getElementById(x).value='')}
 function renderApp(){document.getElementById('auth').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('appFooter').classList.remove('hidden');document.getElementById('roleBadge').textContent=current.role.toUpperCase();document.getElementById('welcome').textContent='Welcome, '+current.name;document.getElementById('accountInfo').textContent='Username: '+current.username+' • Account ID: '+current.id;document.getElementById('userBalance').textContent='Load Wallet: '+money(current.loadWallet)+' • Commission: '+money(current.commissionWallet);let all=[['home','Dashboard'],['load','Process Load'],['cash','Cash In / Out'],['history','My Records'],['password','Change Password']];if(current.role==='Admin')all.push(['users','Accounts & Approvals'],['settings','Commission Settings'],['api','API Settings'],['all','All Transactions'],['payments','Cash Approvals']);if(current.role==='Seller')all.push(['approvals','My Referrals']);document.getElementById('tabs').innerHTML=all.map(([k,v])=>`<button class="${activeTab===k?'active':''}" onclick="go('${k}')">${v}</button>`).join('');renderPanel()}
 function go(t){activeTab=t;renderApp()}
