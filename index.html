@@ -65,7 +65,35 @@ function logout(){current=null;document.getElementById('app').classList.add('hid
 function showRegister(){document.getElementById('registerBox').classList.remove('hidden')}
 function hideRegister(){document.getElementById('registerBox').classList.add('hidden')}
 function getReferralURL(code,role){return location.href.split('?')[0]+'?ref='+encodeURIComponent(code)+'&join='+encodeURIComponent(role)}
-function referralBox(){if(current.role==='Loader')return '<p class="small">Walang referral link ang Loader account.</p>';if(current.role==='Admin'){let seller=getReferralURL(current.refCode,'Seller'),loader=getReferralURL(current.refCode,'Loader');return `<div class="item"><b>Admin → Seller Referral Link</b><div class="linktext">${esc(seller)}</div><button onclick="copyText(${JSON.stringify(seller)})">COPY SELLER LINK</button><hr><b>Admin → Loader Referral Link</b><div class="linktext">${esc(loader)}</div><button onclick="copyText(${JSON.stringify(loader)})">COPY LOADER LINK</button><p class="small">Ang Seller link ay para sa Seller registration. Ang Loader link ay para sa Loader registration.</p></div>`}let url=getReferralURL(current.refCode,'Loader');return `<div class="item"><b>My Loader Referral Link</b><div class="linktext">${esc(url)}</div><button onclick="copyText(${JSON.stringify(url)})">COPY LOADER LINK</button><p class="small">Ang mga Loader na magrerehistro gamit ang link na ito ay mapupunta sa iyong referral list at ikaw ang mag-aapprove.</p></div>`}
+function referralBox(){
+  if(current.role==='Loader')
+    return '<p class="small">Walang referral link ang Loader account.</p>';
+
+  if(current.role==='Admin'){
+    let seller=getReferralURL(current.refCode,'Seller');
+    let loader=getReferralURL(current.refCode,'Loader');
+
+    return `<div class="item">
+      <b>Admin → Seller Referral Link</b>
+      <div class="linktext">${esc(seller)}</div>
+      <button onclick='copyText(${JSON.stringify(seller)})'>COPY SELLER LINK</button>
+      <hr>
+      <b>Admin → Loader Referral Link</b>
+      <div class="linktext">${esc(loader)}</div>
+      <button onclick='copyText(${JSON.stringify(loader)})'>COPY LOADER LINK</button>
+      <p class="small">Ang Seller link ay para sa Seller registration. Ang Loader link ay para sa Loader registration.</p>
+    </div>`;
+  }
+
+  let url=getReferralURL(current.refCode,'Loader');
+
+  return `<div class="item">
+    <b>My Loader Referral Link</b>
+    <div class="linktext">${esc(url)}</div>
+    <button onclick='copyText(${JSON.stringify(url)})'>COPY LOADER LINK</button>
+    <p class="small">Ang mga Loader na magrerehistro gamit ang link na ito ay mapupunta sa iyong referral list at ikaw ang mag-aapprove.</p>
+  </div>`;
+}
 function copyText(t){
   const area=document.createElement('textarea');
   area.value=t;
